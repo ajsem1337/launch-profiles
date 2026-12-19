@@ -5,6 +5,10 @@ version = "0.1.0"
 author = "ajsem"
 description = "Choose per-title launch arguments without editing Steam shortcuts."
 
+[backend]
+entry = "backend/main.lua"
+sources = ["backend/*.lua"]
+
 [frontend]
 entry = "frontend/index.tsx"
 

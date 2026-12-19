@@ -127,25 +127,25 @@ function Editor({ load, save, status }: {
   </>;
 }
 
-const pluginId = 'com.ajsem1337.launch-profiles';
-
 export default definePlugin(async () => {
   let settings: Settings = {};
   let onDismount: (() => void) | undefined;
   let status = 'Profiles are selected when you press Play. Your default is preselected.';
   try {
-    settings = readSettings(await pluginConfig.get<unknown>(pluginId, storageKey));
+    settings = readSettings(await pluginConfig.get<unknown>(storageKey));
     onDismount = installLaunchHook(SteamClient.Apps, id => settings[id], choose, error => {
-      console.error('[Launch Profiles]', error);
+      console.error(String(error));
       showModal(<ConfirmModal strTitle="Launch Profiles" strDescription="Could not open a launch profile." bAlertDialog />);
     });
+    console.log('Play handler installed.');
   } catch (error) {
     status = `Launch Profiles is inactive: ${String(error)}`;
+    console.error(status);
   }
   return {
     icon: <span aria-hidden="true">▶</span>,
     content: onDismount ? <Editor status={status} load={() => settings} save={async next => {
-      await pluginConfig.set(pluginId, storageKey, next);
+      await pluginConfig.set(storageKey, next);
       settings = next;
     }} /> : <p>{status}</p>,
     onDismount,
