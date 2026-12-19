@@ -1,155 +1,155 @@
 import { ButtonItem, ConfirmModal, definePlugin, DropdownItem, pluginConfig, showModal, TextField } from 'millennium';
 import { useState } from 'react';
-import { appId, installLaunchHook, readSettings, storageKey } from './profiles';
-import type { Profile, Settings, TitleProfiles } from './profiles';
+import { appId, installLaunchHook, launchWith, readSettings, restoreAll } from './profiles';
+import type { Profile, Settings } from './profiles';
+import { activeWindow, journal, launchOptions, startAndWait, steamOptions, titleName } from './steam';
 
-function Picker({ title, select }: { title: TitleProfiles; select: (profile?: Profile) => void }) {
-  const [selected, setSelected] = useState(title.defaultId);
+const settingsKey = 'profiles';
+let settings: Settings = {};
+
+/**
+ * Called by the patched selector on a title's Properties page.
+ * @ffi
+ */
+export const launchProfiles = {
+  options: async (id: number) => launchOptions(String(id), settings[id] ?? []),
+};
+
+/** Only for Steam builds where the patch that exposes Steam's dialog no longer applies. */
+function FallbackPicker({ id, profiles, select, closeModal }: {
+  id: string;
+  profiles: Profile[];
+  select: (profile?: Profile) => void;
+  closeModal?: () => void;
+}) {
+  const [selected, setSelected] = useState(0);
   return <ConfirmModal
-    strTitle="Launch Profiles"
+    strTitle={titleName(id)}
     strOKButtonText="Play"
+    closeModal={closeModal}
+    onOK={() => select(profiles[selected])}
     onCancel={() => select()}
-    onEscKeypress={() => select()}
     strDescription={<DropdownItem
-      label="Profile"
+      label="Launch option"
       selectedOption={selected}
-      rgOptions={title.profiles.map(profile => ({ data: profile.id, label: profile.name }))}
-      onChange={option => setSelected(String(option.data))}
+      rgOptions={profiles.map((profile, data) => ({ data, label: profile.name }))}
+      onChange={option => setSelected(option.data)}
     />}
-    onOK={() => {
-      const profile = title.profiles.find(candidate => candidate.id === selected);
-      if (profile) select(profile);
-    }}
   />;
 }
 
-function choose(title: TitleProfiles): Promise<Profile | undefined> {
-  return new Promise(resolve => {
-    let closed = false;
-    const modal = showModal(<Picker title={title} select={profile => {
-      if (closed) return;
-      closed = true;
-      resolve(profile);
-      modal.Close();
-    }} />, undefined, { fnOnClose: () => {
-      closed = true;
-      resolve(undefined);
-    } });
+function choose(id: string, profiles: Profile[]): Promise<Profile | undefined> {
+  return new Promise((resolve, reject) => {
+    const dialog = window.launchProfilesDialog;
+    if (!dialog) {
+      showModal(<FallbackPicker id={id} profiles={profiles} select={resolve} />, activeWindow(),
+        { fnOnClose: () => resolve(undefined) });
+      return;
+    }
+    dialog({
+      appid: Number(id),
+      continue: index => resolve(profiles[index]),
+      onCancel: () => resolve(undefined),
+      ownerWindow: activeWindow(),
+    }, launchOptions(id, profiles)).catch(reject);
   });
 }
 
-function Editor({ load, save, status }: {
-  load: () => Settings;
-  save: (settings: Settings) => Promise<void>;
-  status: string;
-}) {
+function reportError(error: unknown) {
+  console.error(String(error));
+  showModal(<ConfirmModal strTitle="Launch Profiles" strDescription={String(error)} bAlertDialog />, activeWindow());
+}
+
+async function save(next: Settings) {
+  // @ts-expect-error The SDK types the value of this overload as a string; it takes any JSON value.
+  await pluginConfig.set(settingsKey, next);
+  settings = next;
+}
+
+function Editor() {
   const [input, setInput] = useState('');
+  const [selected, setSelected] = useState(-1);
   const [name, setName] = useState('');
   const [args, setArgs] = useState('');
-  const [selected, setSelected] = useState('');
   const [message, setMessage] = useState('');
-  const id = appId(input.trim());
-  const [settings, setSettings] = useState(load);
   const [saving, setSaving] = useState(false);
-  const title = id ? settings[id] : undefined;
-  const profiles = title?.profiles ?? [];
+  const id = appId(input.trim());
+  const profiles = (id && settings[id]) || [];
 
-  async function commit(next: Settings) {
-    if (saving) return false;
+  function edit(index: number) {
+    setSelected(index);
+    setName(profiles[index]?.name ?? '');
+    setArgs(profiles[index]?.args ?? '');
+  }
+
+  function open(value: string) {
+    setInput(value);
+    setSelected(-1);
+    setName('');
+    setArgs('');
+    setMessage('');
+  }
+
+  async function commit(next: Profile[], index: number) {
+    if (!id) return;
     setSaving(true);
     try {
-      await save(next);
-      setSettings(next);
+      const others = { ...settings };
+      delete others[id];
+      await save(next.length ? { ...others, [id]: next } : others);
+      setSelected(index);
+      if (index < 0) {
+        setName('');
+        setArgs('');
+      }
       setMessage('Saved.');
-      return true;
     } catch (error) {
       setMessage(String(error));
-      return false;
     } finally {
       setSaving(false);
     }
   }
 
-  function reset() {
-    setSelected('');
-    setName('');
-    setArgs('');
-  }
-
-  async function saveProfile() {
-    if (!id || !name.trim()) return;
-    const profile = { id: selected || crypto.randomUUID(), name: name.trim(), args: args.trim() };
-    const next = selected ? profiles.map(existing => existing.id === selected ? profile : existing) :
-      [...profiles, profile];
-    if (await commit({ ...settings, [id]: { defaultId: title?.defaultId ?? profile.id, profiles: next } })) {
-      setSelected(profile.id);
-    }
-  }
-
   return <>
-    <p>{status}</p>
-    <TextField label="AppID" value={input} disabled={saving} onChange={event => {
-      setInput(event.currentTarget.value);
-      reset();
-      setMessage('');
-    }} />
-    <DropdownItem label="Edit profile" selectedOption={selected} disabled={saving} rgOptions={[
-      { data: '', label: 'New profile' },
-      ...profiles.map(profile => ({
-        data: profile.id,
-        label: profile.id === title?.defaultId ? `${profile.name} (default)` : profile.name,
-      })),
-    ]} onChange={option => {
-      const profile = profiles.find(candidate => candidate.id === option.data);
-      if (!profile) return reset();
-      setSelected(profile.id);
-      setName(profile.name);
-      setArgs(profile.args);
-    }} />
+    <DropdownItem label="Configured titles" selectedOption={id ?? ''} disabled={saving} rgOptions={[
+      { data: '', label: 'Other title' },
+      ...Object.keys(settings).map(data => ({ data, label: titleName(data) ?? data })),
+    ]} onChange={option => open(option.data)} />
+    <TextField label="AppID" description={id && (titleName(id) ?? 'Not in this library')} value={input}
+      disabled={saving} onChange={event => open(event.currentTarget.value)} />
+    <DropdownItem label="Profile" selectedOption={selected} disabled={saving || !id} rgOptions={[
+      { data: -1, label: 'New profile' },
+      ...profiles.map((profile, data) => ({ data, label: profile.name })),
+    ]} onChange={option => edit(option.data)} />
     <TextField label="Name" value={name} disabled={saving} onChange={event => setName(event.currentTarget.value)} />
-    <TextField label="Additional launch arguments" value={args} disabled={saving} onChange={event => setArgs(event.currentTarget.value)} />
-    <ButtonItem disabled={saving || !id || !name.trim()} onClick={saveProfile}>Save profile</ButtonItem>
-    <ButtonItem disabled={saving || !title || !selected || selected === title.defaultId} onClick={() => {
-      if (id && title && selected) void commit({ ...settings, [id]: { ...title, defaultId: selected } });
-    }}>Make default</ButtonItem>
-    <ButtonItem disabled={saving || !title || !selected} onClick={async () => {
-      if (!id || !title) return;
-      const next = { ...settings };
-      const remaining = profiles.filter(profile => profile.id !== selected);
-      if (remaining.length) {
-        next[id] = { profiles: remaining, defaultId: title.defaultId === selected ? remaining[0].id : title.defaultId };
-      } else {
-        delete next[id];
-      }
-      if (await commit(next)) reset();
+    <TextField label="Launch arguments" value={args} disabled={saving} onChange={event => setArgs(event.currentTarget.value)} />
+    <ButtonItem disabled={saving || !id || !name.trim()} onClick={() => {
+      const profile = { name: name.trim(), args: args.trim() };
+      if (selected < 0) void commit([...profiles, profile], profiles.length);
+      else void commit(profiles.with(selected, profile), selected);
+    }}>Save profile</ButtonItem>
+    <ButtonItem disabled={saving || selected < 1} onClick={() => {
+      void commit([profiles[selected], ...profiles.toSpliced(selected, 1)], 0);
+    }}>Move to top</ButtonItem>
+    <ButtonItem disabled={saving || selected < 0} onClick={() => {
+      void commit(profiles.toSpliced(selected, 1), -1);
     }}>Delete profile</ButtonItem>
     <p role="status">{message}</p>
   </>;
 }
 
 export default definePlugin(async () => {
-  let settings: Settings = {};
-  let onDismount: (() => void) | undefined;
-  let status = 'Profiles are selected when you press Play. Your default is preselected.';
+  const icon = <span aria-hidden="true">▶</span>;
   try {
-    settings = readSettings(await pluginConfig.get<unknown>(storageKey));
-    onDismount = installLaunchHook(SteamClient.Apps, id => settings[id], choose, error => {
-      console.error(String(error));
-      showModal(<ConfirmModal strTitle="Launch Profiles" strDescription="Could not open a launch profile." bAlertDialog />);
-    });
-    console.log('Play handler installed.');
+    settings = readSettings(await pluginConfig.get<unknown>(settingsKey));
+    const onDismount = installLaunchHook(SteamClient.Apps, id => settings[id], choose,
+      (id, profile, run) => launchWith(steamOptions, journal, id, profile.args, () => startAndWait(id, run)),
+      reportError);
+    restoreAll(steamOptions, journal).catch(error => console.error(String(error)));
+    console.log(`Ready. Steam's dialog: ${window.launchProfilesDialog ? 'available' : 'missing'}.`);
+    return { icon, content: <Editor />, onDismount };
   } catch (error) {
-    status = `Launch Profiles is inactive: ${String(error)}`;
-    console.error(status);
+    console.error(String(error));
+    return { icon, content: <p>{`Launch Profiles is inactive: ${String(error)}`}</p> };
   }
-  return {
-    icon: <span aria-hidden="true">▶</span>,
-    content: onDismount ? <Editor status={status} load={() => settings} save={async next => {
-      // Starlight's types use the explicit-plugin overload's string type for this value.
-      // @ts-expect-error The implicit-plugin overload accepts JSON values.
-      await pluginConfig.set(storageKey, next);
-      settings = next;
-    }} /> : <p>{status}</p>,
-    onDismount,
-  };
 });

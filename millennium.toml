@@ -3,7 +3,7 @@ id = "com.ajsem1337.launch-profiles"
 name = "Launch Profiles"
 version = "0.1.0"
 author = "ajsem"
-description = "Choose per-title launch arguments without editing Steam shortcuts."
+description = "Several launch options for any title, in Steam's own dialog."
 
 [backend]
 entry = "backend/main.lua"

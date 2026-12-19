@@ -4,16 +4,27 @@
 [![CI](https://github.com/ajsem1337/launch-profiles/actions/workflows/ci.yml/badge.svg)](https://github.com/ajsem1337/launch-profiles/actions/workflows/ci.yml)
 [![CodeQL](https://github.com/ajsem1337/launch-profiles/actions/workflows/codeql.yml/badge.svg)](https://github.com/ajsem1337/launch-profiles/actions/workflows/codeql.yml)
 
-A Millennium plugin for choosing additional launch arguments per title inside Steam.
+Give any title in your Steam library several launch options, including non-Steam shortcuts.
 
-## Installation and usage
+Press **Play** and Steam asks which one to start, in the same dialog it uses for games that ship with several launch options. **Always use this option** remembers the answer. Change it later under **Properties → Selected Launch Option**.
 
-1. Download `com.ajsem1337.launch-profiles.star` from a validated [release](https://github.com/ajsem1337/launch-profiles/releases), or build it with `npm ci && npm run build`.
-2. Place the `.star` file in the Millennium plugins directory (typically `~/.local/share/millennium/plugins` on Linux), then enable Launch Profiles in Millennium's plugin list.
-3. Open its settings in Steam, enter the title's numeric AppID, and save one or more named profiles. Use **Make default** to preselect a profile next time.
-4. Choose a profile when pressing **Play** in Steam. **Cancel** returns to the library without starting anything.
+## Installation
 
-The plugin leaves Steam's configured launch options, executable, working directory, and AppID intact. Steam appends the title's saved options after the additional arguments. The picker targets Play actions routed through Steam's `RunGame` UI method. Other launch paths may bypass it. Per-launch executable and working directory overrides are a future enhancement.
+Requires [Millennium](https://steambrew.app) 3.7 or newer.
+
+1. Download `com.ajsem1337.launch-profiles.star` from the [latest release](https://github.com/ajsem1337/launch-profiles/releases/latest).
+2. Put it in Millennium's plugins directory (on Linux `~/.local/share/millennium/plugins`).
+3. Enable **Launch Profiles** in Millennium's plugin list and restart Steam.
+
+## Usage
+
+1. Open the plugin's panel in Steam and enter the title's AppID.
+2. Add profiles: a name and its launch arguments. The first profile is preselected.
+3. Press **Play** on the title.
+
+A profile's arguments are added to the title's saved launch options. A profile that contains `%command%` replaces them. The plugin sets the options for the start and then puts the saved ones back, also after a Steam crash. The AppID, play time, artwork and executable stay as they are, and titles without profiles are not touched.
+
+Only starts from the Steam interface ask for a profile. Desktop shortcuts and `steam://` links start the title with its saved options. A different executable or working directory per profile is [not supported yet](https://github.com/ajsem1337/launch-profiles/issues/6).
 
 ## Development
 
