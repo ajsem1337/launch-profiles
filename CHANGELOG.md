@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [0.1.0] - 2026-12-20
 
 - Choose between launch profiles in Steam's own launch option dialog, for Steam games and non-Steam shortcuts.
 - Remember the choice with **Always use this option** and change it in the title's Properties.
