@@ -145,6 +145,8 @@ export default definePlugin(async () => {
   return {
     icon: <span aria-hidden="true">▶</span>,
     content: onDismount ? <Editor status={status} load={() => settings} save={async next => {
+      // Starlight's types use the explicit-plugin overload's string type for this value.
+      // @ts-expect-error The implicit-plugin overload accepts JSON values.
       await pluginConfig.set(storageKey, next);
       settings = next;
     }} /> : <p>{status}</p>,
