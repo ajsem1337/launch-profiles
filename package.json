@@ -1,0 +1,22 @@
+{
+  "name": "launch-profiles",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node -e \"require('node:fs').mkdirSync('dist', { recursive: true })\" && starlight --release --of dist pack",
+    "prepare": "starlight lsp",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint frontend",
+    "test": "node --test frontend/*.test.ts"
+  },
+  "devDependencies": {
+    "@steambrew/starlight": "1.1.7",
+    "@types/node": "^24.0.0",
+    "@types/react": "19.1.1",
+    "@types/react-dom": "19.1.1",
+    "eslint": "^9.0.0",
+    "typescript": "~5.9.3",
+    "typescript-eslint": "^8.0.0"
+  }
+}

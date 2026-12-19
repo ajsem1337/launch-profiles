@@ -1,0 +1,12 @@
+[plugin]
+id = "com.ajsem1337.launch-profiles"
+name = "Launch Profiles"
+version = "0.1.0"
+author = "ajsem"
+description = "Choose per-title launch arguments without editing Steam shortcuts."
+
+[frontend]
+entry = "frontend/index.tsx"
+
+[compiler]
+output_path = "dist"
