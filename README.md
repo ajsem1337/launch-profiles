@@ -41,4 +41,6 @@ Versions use [Semantic Versioning](https://semver.org/). Document user-facing ch
 
 MIT licensed.
 
+---
+
 <p align="center"><sub>Built by <a href="https://github.com/ajsem1337">ajsem</a> with AI assistance.</sub></p>
