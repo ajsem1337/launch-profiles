@@ -13,8 +13,8 @@
   "devDependencies": {
     "@steambrew/starlight": "1.1.7",
     "@types/node": "^24.0.0",
-    "@types/react": "19.1.1",
-    "@types/react-dom": "19.1.1",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
     "eslint": "^9.0.0",
     "typescript": "~5.9.3",
     "typescript-eslint": "^8.0.0"
