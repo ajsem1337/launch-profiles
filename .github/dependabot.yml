@@ -9,12 +9,6 @@ updates:
         patterns: ['*']
         update-types: [minor, patch]
     ignore:
-      # Steam provides React at runtime, so these types are pinned by hand.
-      - dependency-name: '@types/react'
-      - dependency-name: '@types/react-dom'
-      # Follows the Node version used in CI.
-      - dependency-name: '@types/node'
-        update-types: ['version-update:semver-major']
       # typescript-eslint does not support TypeScript 7 yet.
       - dependency-name: typescript
         update-types: ['version-update:semver-major']
