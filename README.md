@@ -1,6 +1,4 @@
-<p align="center">
-  <img src="https://raw.githubusercontent.com/ajsem1337/ajsem1337/main/assets/projects/launch-profiles.svg" alt="Launch Profiles" width="100%" />
-</p>
+# Launch Profiles
 
 ![Made with AI](https://raw.githubusercontent.com/ajsem1337/ajsem1337/main/assets/made-with-ai.svg)
 [![CI](https://img.shields.io/github/actions/workflow/status/ajsem1337/launch-profiles/ci.yml?branch=main&style=for-the-badge&logo=githubactions&logoColor=F2C9DC&label=CI&labelColor=161B22)](https://github.com/ajsem1337/launch-profiles/actions/workflows/ci.yml)
