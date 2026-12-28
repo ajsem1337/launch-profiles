@@ -21,19 +21,9 @@ Requires [Millennium](https://steambrew.app) 3.7 or newer.
 2. Add profiles: a name and its launch arguments. The first profile is preselected.
 3. Press **Play** on the title.
 
-A profile's arguments are added to the title's saved launch options. A profile that contains `%command%` replaces them. The plugin sets the options for the start and then puts the saved ones back, also after a Steam crash. The AppID, play time, artwork and executable stay as they are, and titles without profiles are not touched.
+A profile's arguments are added to the title's saved launch options. A profile that contains `%command%` replaces them. The saved options are put back after the start, also after a Steam crash.
 
 Only starts from the Steam interface ask for a profile. Desktop shortcuts and `steam://` links start the title with its saved options. A different executable or working directory per profile is [not supported yet](https://github.com/ajsem1337/launch-profiles/issues/6).
-
-## Development
-
-```sh
-npm ci
-npm run lint
-npm run typecheck
-npm test
-npm run build
-```
 
 ## License
 
