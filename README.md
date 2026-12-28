@@ -35,11 +35,9 @@ npm test
 npm run build
 ```
 
-## Releases
+## License
 
-Versions use [Semantic Versioning](https://semver.org/). Document user-facing changes in [CHANGELOG.md](CHANGELOG.md). After validation, push a matching `vMAJOR.MINOR.PATCH` tag to run the release workflow and create a draft with the verified plugin archive.
-
-MIT licensed.
+MIT: [LICENSE](LICENSE).
 
 ---
 
